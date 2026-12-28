@@ -1,40 +1,210 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YOLOv8、YOLOv10 與 YOLOv13 ｜物件偵測比較</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0c1017;color:#eef4ff;font:15px "Segoe UI","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
-main{width:min(94%,1600px);margin:0 auto 32px}header,nav,.row,footer,label,h2{display:flex;align-items:center;gap:12px}header{padding:15px 0;border-bottom:1px solid #283340}h1,h2{font-size:21px;margin:0}h1:before{content:"";display:inline-block;vertical-align:-3px;width:18px;height:18px;margin-right:12px;border:2px dashed #56eac3;border-radius:6px}
-.push{margin-left:auto}small,footer,#status,.muted{color:#aabbce;font-size:13px}button,select{font:inherit;font-size:14px;background:#1a2430;color:inherit;border:1px solid #334156;padding:8px 13px;border-radius:8px;cursor:pointer}button:hover,button.active{border-color:#66e4c7;color:#69edd1;background:#112e2b}button:disabled,select:disabled{opacity:.55;cursor:wait}
-nav,.row,footer{flex-wrap:wrap}nav{margin:12px 0;gap:8px}.row{margin:10px 0 14px;gap:16px}input{accent-color:#64f0ce;cursor:pointer}input[type=range]{width:115px}output{color:#67eecf;width:33px}
-section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-article,dialog{--c:#ffbf69;background:#151e29;color:inherit;border:1px solid #2a3544;border-radius:14px;overflow:hidden}article+article{--c:#62f3ce}article:nth-child(3){--c:#aebaff}
-h2{padding:13px 18px}h2 b,strong{color:var(--c)}h2 small{font-weight:400}h2 span{font:600 13px "Segoe UI";border:1px solid #374456;padding:4px 9px;border-radius:7px}
-canvas{display:block;width:100%;height:clamp(240px,min(32vh,21vw),475px);object-fit:contain;background:#06090e}
-.stats{padding:14px 18px}.stats>div{display:flex;align-items:center;gap:12px}.stats strong{font-size:26px;line-height:1.2}.bar{height:6px;background:#283341;border-radius:6px;margin:10px 0 13px}.bar i{height:100%;background:var(--c);border-radius:6px}
-.grid{display:grid!important;grid-template-columns:1.25fr 1fr 1fr;margin-top:12px;border-top:1px solid #2b3645;padding-top:10px}.grid span{display:block;font-size:20px;font-weight:600}.detail{font-size:13px;color:#b8c8dc;margin-top:9px}
-footer{padding:14px 0;gap:9px}#summary{color:#eff7ff;font-size:15px}#run{background:#70ebce;color:#09231c;font-weight:700}
-dialog{width:min(94%,650px);line-height:1.75;padding:24px;overflow:auto}dialog::backdrop{background:#000b}dialog b{color:#64edca}dialog h2{padding:0}table{width:100%;text-align:left}
-.stats>div:first-child{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.stats>div:first-child .push{grid-column:1/-1;margin:0}.stats{padding:12px 16px}h2{gap:8px;font-size:19px} @media(max-width:1040px){section{grid-template-columns:1fr}.push{margin-left:0}header{flex-wrap:wrap}.stats>div{flex-wrap:wrap}.row{gap:8px}canvas{height:auto;max-height:52vh}h2 .push{margin-left:auto}}
+*{box-sizing:border-box}
+body{margin:0;background:#0c1017;color:#eef4ff;font:15px "Segoe UI","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(95%,1640px);margin:0 auto 48px}
+header,nav,.row,footer,label,h2{display:flex;align-items:center;gap:12px}
+header{padding:14px 0;border-bottom:1px solid #283340}
+h1,h2{font-size:21px;margin:0}
+h1:before{content:"";display:inline-block;vertical-align:-3px;width:18px;height:18px;margin-right:12px;border:2px dashed #56eac3;border-radius:6px}
+.push{margin-left:auto}
+small,footer,#status,.muted{color:#aabbce;font-size:13px}
+button,select{font:inherit;font-size:14px;background:#1a2430;color:inherit;border:1px solid #334156;padding:8px 13px;border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+button:hover,button.active{border-color:#66e4c7;color:#69edd1;background:#112e2b}
+button:disabled,select:disabled{opacity:.55;cursor:wait}
+nav,.row,footer{flex-wrap:wrap}
+nav{margin:12px 0;gap:8px}
+.row{margin:10px 0 14px;gap:14px}
+input{accent-color:#64f0ce;cursor:pointer}
+input[type=range]{width:115px}
+output{color:#67eecf;min-width:36px}
+.pill-tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#182433;border:1px solid #304256;color:#99b3cc}
+.pill-tag.highlight{border-color:#62f3ce;color:#62f3ce;background:#102b27}
+section#panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,dialog,.card{--c:#ffbf69;background:#151e29;color:inherit;border:1px solid #2a3544;border-radius:14px;overflow:hidden}
+article+article{--c:#62f3ce}
+article:nth-child(3){--c:#aebaff}
+h2{padding:12px 16px;gap:8px;font-size:19px}
+h2 b,strong{color:var(--c)}
+h2 small{font-weight:400}
+h2 span.badge{font:600 12px "Segoe UI";border:1px solid #374456;padding:4px 9px;border-radius:7px}
+h2 span.invariant{font-size:12px;padding:3px 8px;border-radius:999px;background:#102f2b;border:1px solid #62f3ce;color:#62f3ce;opacity:0;transition:opacity .25s}
+h2 span.invariant.show{opacity:1}
+.canvas-wrap{position:relative;background:#06090e}
+canvas{display:block;width:100%;height:clamp(240px,min(33vh,21vw),470px);object-fit:contain;background:#06090e;cursor:crosshair}
+.stats{padding:12px 16px}
+.stats>div{display:flex;align-items:center;gap:10px}
+.stats>div:first-child{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.stats>div:first-child .push{grid-column:1/-1;margin:0}
+.stats strong{font-size:26px;line-height:1.2}
+.bar{height:6px;background:#283341;border-radius:6px;margin:10px 0 12px}
+.bar i{display:block;height:100%;background:var(--c);border-radius:6px;transition:width .25s}
+.grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:11px;border-top:1px solid #2b3645;padding-top:10px;gap:6px}
+.grid span{display:block;font-size:19px;font-weight:600}
+.detail{font-size:13px;color:#b8c8dc;margin-top:9px}
+.legend{display:none;align-items:center;gap:14px;padding:8px 14px;margin:0 0 12px;background:#111923;border:1px solid #283646;border-radius:10px;font-size:13px}
+.legend.show{display:flex;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+footer{padding:14px 0 8px;gap:9px}
+#summary{color:#eff7ff;font-size:15px}
+#run{background:#70ebce;color:#09231c;font-weight:700}
+#batchRun{background:#182d3f;border-color:#4988b8;color:#d6eeff;font-weight:600}
+#batchRun:hover{background:#1e3a52;border-color:#74c0fc;color:#fff}
+dialog{width:min(94%,680px);line-height:1.72;padding:24px;overflow:auto}
+dialog::backdrop{background:#000b}
+dialog b{color:#64edca}
+dialog h2{padding:0}
+table{width:100%;border-collapse:collapse;text-align:left;margin:8px 0}
+th,td{padding:7px 10px;border-bottom:1px solid #273342;font-size:14px}
+th{color:#9eb3c9;font-weight:600}
+
+/* Batch Dashboard */
+#dashboard{margin-top:22px;display:none}
+#dashboard.show{display:block}
+.dash-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dash-head h2{padding:0;font-size:19px}
+.dash-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+.card{padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:15px;color:#dce9f8;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:inline-flex;gap:6px;margin-left:auto}
+.tabs button{padding:4px 10px;font-size:12px;border-radius:6px}
+.tabs button.active{background:#112e2b;border-color:#62f3ce;color:#62f3ce}
+.dash-table-card{grid-column:1/-1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+
+/* Box Inspector Tooltip */
+#inspector{position:fixed;z-index:8500;pointer-events:none;display:none;background:rgba(10,15,23,.94);border:1px solid #3c5068;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.5;box-shadow:0 10px 28px rgba(0,0,0,.55);max-width:240px}
+#inspector .tag{display:inline-block;padding:1px 6px;border-radius:5px;font-weight:700;font-size:11px;margin-left:6px}
+#inspector .tag.tp{background:rgba(52,211,153,.2);color:#34d399;border:1px solid rgba(52,211,153,.5)}
+#inspector .tag.fp{background:rgba(251,113,133,.2);color:#fb7185;border:1px solid rgba(251,113,133,.5)}
+#inspector .tag.fn{background:rgba(251,191,36,.2);color:#fbbf24;border:1px solid rgba(251,191,36,.5)}
+
+/* Demo Overlay: HUD, Spotlight, Virtual Cursor, Countdown */
+#demoHud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;pointer-events:none;width:min(780px,92vw);background:rgba(11,16,24,.92);border:1px solid rgba(98,243,206,.45);border-radius:14px;padding:11px 18px;box-shadow:0 14px 36px rgba(0,0,0,.6);backdrop-filter:blur(10px);display:flex;align-items:center;gap:14px;transition:opacity .25s,transform .25s}
+#demoHud.hidden{opacity:0;transform:translateX(-50%) translateY(14px)}
+#demoHud .chap{background:#112e2b;color:#62f3ce;border:1px solid #3c9b83;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+#demoHud .sub{font-size:14px;color:#eef4ff;line-height:1.45;flex:1}
+#demoHud .step{font-size:12px;color:#93abc3;white-space:nowrap}
+#demoSpot{position:fixed;z-index:8900;pointer-events:none;border:2px solid #62f3ce;border-radius:10px;box-shadow:0 0 0 4px rgba(98,243,206,.18),0 0 26px rgba(98,243,206,.35);opacity:0;transition:left .3s cubic-bezier(.22,1,.36,1),top .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1),opacity .2s}
+#demoSpot.show{opacity:1}
+#demoCursor{position:fixed;z-index:9500;pointer-events:none;left:-40px;top:-40px;width:26px;height:26px;display:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+#demoCursor.show{display:block}
+.demo-ripple{position:fixed;z-index:9490;pointer-events:none;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #62f3ce;border-radius:50%;animation:ripple .45s ease-out forwards}
+@keyframes ripple{from{transform:scale(.6);opacity:.95}to{transform:scale(2.6);opacity:0}}
+#demoCountdown{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:9600;pointer-events:none;display:none;background:rgba(15,24,36,.95);border:1px solid #ffbf69;color:#ffbf69;padding:8px 18px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#demoCountdown.show{display:block}
+
+@media(max-width:1080px){
+  section#panels,.dash-grid{grid-template-columns:1fr}
+  .push{margin-left:0}
+  header{flex-wrap:wrap}
+  .row{gap:8px}
+  canvas{height:auto;max-height:52vh}
+  h2 .push{margin-left:auto}
+}
 </style>
 <main>
-<header><h1>物件偵測比較</h1><small>YOLOv8-N　 /　 YOLOv10-N　 /　 YOLOv13-N</small><span class="push" id="status" role="status">載入三個模型…</span><button onclick="$('info').showModal()">論文與測試方法 ↗</button></header>
-<nav id="choices"><button id="upload">＋ 自選圖片</button><input hidden type="file" id="file" accept="image/*"><small id="source" class="push"></small></nav>
-<div class="row"><label>信心門檻<input id="threshold" type="range" min="1" max="99" value="35"><output id="value">35%</output></label>
-<label><input type="checkbox" id="gt">標註框（白虛線）</label><label><input id="before" type="checkbox">查看 v8、v13 的 NMS 前框</label>
-<select id="rounds" aria-label="每個模型測試次數" class="push"><option value="3">各測 3 次</option><option value="9">各測 9 次</option><option value="18">各測 18 次</option></select>
-<button id="run">重新測速</button><button id="csv" disabled>匯出 CSV</button></div>
+<header>
+  <h1>物件偵測比較</h1>
+  <small>YOLOv8-N　/　YOLOv10-N　/　YOLOv13-N</small>
+  <span class="push" id="status" role="status">載入三個模型…</span>
+  <button id="paperBtn" data-demo="paper-modal" onclick="$('info').showModal()">論文與測試方法 ↗</button>
+</header>
+
+<nav id="choices">
+  <button id="upload" data-demo="upload">＋ 自選圖片</button>
+  <input hidden type="file" id="file" accept="image/*">
+  <small id="source" class="push"></small>
+</nav>
+
+<div class="row">
+  <label data-demo="threshold">信心門檻<input id="threshold" type="range" min="1" max="99" value="35"><output id="value">35%</output></label>
+  <label data-demo="nms-iou">NMS IoU<input id="nmsIou" type="range" min="0.10" max="0.95" step="0.05" value="0.70"><output id="nmsValue">0.70</output><span class="pill-tag" id="nmsTag">僅影響 v8 / v13</span></label>
+  <label data-demo="toggle-gt"><input type="checkbox" id="gt">標註框（白虛線）</label>
+  <label data-demo="toggle-before"><input type="checkbox" id="before">查看 v8、v13 的 NMS 前框</label>
+  <label data-demo="toggle-error"><input type="checkbox" id="errorMode">誤差檢視 (TP/FP/FN)</label>
+  <select id="rounds" aria-label="每個模型測試次數" class="push"><option value="3">各測 3 次</option><option value="9">各測 9 次</option><option value="18">各測 18 次</option></select>
+  <button id="batchRun" data-demo="batch-run">全部 5 張批次評測</button>
+  <button id="run" data-demo="run">重新測速</button>
+  <button id="csv" data-demo="export-csv" disabled>匯出 CSV</button>
+</div>
+
+<div class="legend" id="errorLegend">
+  <span><i style="background:#34d399"></i><b>✓ 命中 (TP)</b>：同類別且 IoU ≥ 0.50</span>
+  <span><i style="background:#fb7185"></i><b>✕ 誤報 (FP)</b>：重複框、錯類別或 IoU &lt; 0.50</span>
+  <span><i style="background:#fbbf24;border:1px dashed #fbbf24"></i><b>┄ 漏檢 (FN)</b>：未被偵測到的標註框</span>
+  <span class="muted">（將滑鼠移至框上可檢視 IoU 數值）</span>
+</div>
+
 <section id="panels"></section>
-<footer><span id="summary" role="status"></span><small class="push">單執行緒 CPU · WASM · 640 × 640 · 離線執行</small></footer>
+
+<footer>
+  <span id="summary" role="status"></span>
+  <small class="push">單執行緒 CPU · WASM · 640 × 640 · 離線執行</small>
+</footer>
 <small id="note"></small>
-<dialog id="info"><h2>同一張照片，三款模型</h2>
-<p><b>YOLOv8-N</b> 使用一對多訓練，一個物件可能產生多個高分框。此處取各位置最高分類分數，依類別執行非極大值抑制（NMS，IoU 門檻 0.7）。勾選「查看 v8、v13 的 NMS 前框」可觀察重複預測，分數仍以最終結果計算。</p>
-<p><b>YOLOv10-N</b> 使用一致的雙分支配對。訓練時一對多分支提供較多監督，部署時只用一對一分支。模型內含 Top-K 選取，輸出 300 筆候選，不需 NMS。三款模型架構也不同，總耗時差異不能全歸因於 NMS。</p>
-<p><b>YOLOv13-N</b> 採用超圖建模，整合多個區域的特徵。此版本輸出 8400 個位置的預測，後處理與 v8 一樣使用分類別 NMS。v13 是這次新增的模型，未列在 YOLOv10 原論文中。</p>
-<b>YOLOv10 原論文表 1 · COCO val2017 全集，T4 GPU，TensorRT FP16</b>
-<table><tr><th>模型</th><th>AP</th><th>前向</th><th>端到端</th></tr><tr><td>YOLOv8-N</td><td>37.3</td><td>1.77 ms</td><td>6.16 ms</td></tr><tr><td>YOLOv10-N</td><td>38.5</td><td>1.79 ms</td><td>1.84 ms</td></tr></table>
-<p><b>本機時間</b> 使用三款官方預訓練權重，共用同一個 RGB 輸入，各暖機一次，每輪輪換起始模型，讓各模型擔任第一、第二、第三的次數相同。顯示各輪模型執行加 JavaScript 後處理的中位數，排除讀圖、共用前處理、評分及繪圖。各階段中位數不一定相加等於總中位數。v10 的 Top-K 計入模型，v8 與 v13 的 NMS 計入後處理。瀏覽器計時精度可能使極短步驟顯示 0。</p>
-<p><b>單張評分</b> 各模型最多保留 300 框。按信心由高到低，在同類別尚未配對的標註中取最大 IoU，達 0.50 即命中。精確率＝命中／預測，召回率＝命中／標註。白虛線是 COCO 標註，框上百分比是模型信心。單張分數不能代表全資料集 AP。</p>
-<small>Wang et al., YOLOv10: Real-Time End-to-End Object Detection, NeurIPS 2024</small><p><button onclick="$('info').close()">關閉</button></p></dialog>
+
+<section id="dashboard" aria-label="全部 5 張批次評測總表與視覺化圖表">
+  <div class="dash-head">
+    <h2>5 張 COCO 範例批次總覽</h2>
+    <span class="pill-tag highlight" id="batchMeta">尚未執行</span>
+    <button id="batchCsv" class="push">匯出批次 CSV</button>
+  </div>
+  <div class="dash-grid">
+    <div class="card dash-table-card">
+      <table>
+        <thead>
+          <tr><th>模型</th><th>架構特性</th><th>總偵測</th><th>命中 (TP)</th><th>誤報 (FP)</th><th>漏檢 (FN)</th><th>精確率</th><th>召回率</th><th>F1</th><th>模型中位數</th><th>後處理 / NMS</th><th>總耗時中位數</th></tr>
+        </thead>
+        <tbody id="batchBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>時間拆解：模型前向 vs 後處理 / NMS</h3>
+      <div id="latencyChart"></div>
+    </div>
+    <div class="card">
+      <h3>準確度 × 延遲權衡分析
+        <span class="tabs">
+          <button id="tabLocal" data-demo="chart-tab-local" class="active">本機實測 (5 張 COCO)</button>
+          <button id="tabPaper" data-demo="chart-tab-paper">論文表 1 (T4 GPU)</button>
+        </span>
+      </h3>
+      <div id="tradeoffChart"></div>
+    </div>
+  </div>
+</section>
+
+<dialog id="info">
+  <h2>同一張照片，三款模型</h2>
+  <p><b>YOLOv8-N</b> 使用一對多訓練，一個物件可能產生多個高分框。此處取各位置最高分類分數，依類別執行非極大值抑制（NMS，可即時調整 IoU 門檻，預設 0.70）。勾選「查看 v8、v13 的 NMS 前框」可觀察重複預測，分數仍以最終結果計算。</p>
+  <p><b>YOLOv10-N</b> 使用一致的雙分支配對（Consistent Dual Assignments）。訓練時一對多分支提供較多監督，部署時只用一對一分支。模型內含 Top-K 選取，輸出 300 筆候選，完全免 NMS，因此調整 NMS IoU 滑桿時 YOLOv10-N 結果完全不變。</p>
+  <p><b>YOLOv13-N</b> 採用超圖建模，整合多個區域的特徵。此版本輸出 8400 個位置的預測，後處理與 v8 一樣使用分類別 NMS。v13 是這次新增的比較模型，未列在 YOLOv10 原論文中。</p>
+  <b>YOLOv10 原論文表 1 · COCO val2017 全集，T4 GPU，TensorRT FP16</b>
+  <table>
+    <tr><th>模型</th><th>AP</th><th>前向</th><th>端到端</th></tr>
+    <tr><td>YOLOv8-N</td><td>37.3</td><td>1.77 ms</td><td>6.16 ms</td></tr>
+    <tr><td>YOLOv10-N</td><td>38.5</td><td>1.79 ms</td><td>1.84 ms</td></tr>
+    <tr><td>YOLOv8-S / YOLOv10-S</td><td>44.9 / 46.3</td><td>—</td><td>7.07 / 2.49 ms</td></tr>
+    <tr><td>YOLOv8-M / YOLOv10-M</td><td>50.2 / 51.1</td><td>—</td><td>9.50 / 4.74 ms</td></tr>
+    <tr><td>YOLOv8-L / YOLOv10-L</td><td>52.9 / 53.2</td><td>—</td><td>12.39 / 7.28 ms</td></tr>
+    <tr><td>YOLOv8-X / YOLOv10-X</td><td>53.9 / 54.4</td><td>—</td><td>16.86 / 10.70 ms</td></tr>
+  </table>
+  <p><b>本機時間</b> 使用三款官方預訓練權重，共用同一個 RGB 輸入，各暖機一次，每輪輪換起始模型，讓各模型擔任第一、第二、第三的次數相同。顯示各輪模型執行加 JavaScript 後處理的中位數，排除讀圖、共用前處理、評分與繪圖。滑桿調參採用已快取的模型原始輸出即時重算，不重複執行推論。</p>
+  <p><b>單張與批次評分</b> 各模型最多保留 300 框。按信心由高到低，在同類別尚未配對的標註中取最大 IoU，達 0.50 即命中。精確率＝命中／預測，召回率＝命中／標註，F1＝2×TP／(2×TP＋FP＋FN)。</p>
+  <small>Wang et al., YOLOv10: Real-Time End-to-End Object Detection, NeurIPS 2024</small>
+  <p><button id="closePaper" onclick="$('info').close()">關閉</button></p>
+</dialog>
 </main>
+
+<div id="inspector"></div>
+<div id="demoSpot"></div>
+<div id="demoCountdown"></div>
+<div id="demoHud" class="hidden"><span class="chap" id="demoChap"></span><span class="sub" id="demoSub"></span><span class="step" id="demoStep"></span></div>
+<svg id="demoCursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2L20 11L12.6 13.4L16.2 21L13.6 22.2L10 14.6L4.5 19.2Z" fill="#ffffff" stroke="#0b131d" stroke-width="1.8" stroke-linejoin="round"/></svg>
+
 <script>
 @ORT@
 </script>
@@ -43,181 +213,658 @@ const names='人 自行車 汽車 機車 飛機 公車 火車 卡車 船 紅綠�
 const cases=@CASES@
 const $=id=>document.getElementById(id), bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const models=['YOLOv8-N','YOLOv10-N','YOLOv13-N'],sessions=[],colors=['#ffbf69','#62f3ce','#aebaff']
-let current,frame,transform,tensor,runs,limit,busy=false
+const MIN_CONF=0.01
+const PAPER_CURVES={
+  v8:[{s:'N',ap:37.3,ms:6.16},{s:'S',ap:44.9,ms:7.07},{s:'M',ap:50.2,ms:9.50},{s:'L',ap:52.9,ms:12.39},{s:'X',ap:53.9,ms:16.86}],
+  v10:[{s:'N',ap:38.5,ms:1.84},{s:'S',ap:46.3,ms:2.49},{s:'M',ap:51.1,ms:4.74},{s:'B',ap:52.5,ms:5.74},{s:'L',ap:53.2,ms:7.28},{s:'X',ap:54.4,ms:10.70}]
+}
+let current,frame,transform,tensor,runs,limit=0.35,nmsIou=0.70,busy=false
+let activeChartTab='local',hoverInfo=null,cursorEnabled=false
+const sampleCache=new Map(),batchCache=new Map()
+
 for(const [i,name] of models.entries()){
- $('panels').insertAdjacentHTML('beforeend','<article><h2><b>'+name+'</b><small>'+(i===1?'一對一推論':'一對多推論')+'</small><span class="push">'+(i===1?'NMS-free':'NMS')+'</span></h2><canvas width="640" height="360" id="view'+i+'"></canvas><div id="stats'+i+'" class="stats">等待測試…</div></article>')
+  $('panels').insertAdjacentHTML('beforeend',
+    '<article data-demo="panel-'+i+'"><h2><b>'+name+'</b><small>'+(i===1?'一對一推論':'一對多推論')+'</small>'+
+    (i===1?'<span class="invariant" id="v10Invariant">不受 IoU 影響</span>':'')+
+    '<span class="push badge">'+(i===1?'NMS-free':'NMS')+'</span></h2>'+
+    '<div class="canvas-wrap"><canvas width="640" height="360" id="view'+i+'"></canvas></div>'+
+    '<div id="stats'+i+'" class="stats">等待測試…</div></article>')
 }
+
 function iou(a,b){
- const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1])
- const inter=area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])])
- return inter/(area(a)+area(b)-inter||1)
+  const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1])
+  const inter=area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])])
+  return inter/(area(a)+area(b)-inter||1)
 }
+
 function prepare(){
- const w=frame.width,h=frame.height,s=640/Math.max(w,h),dw=Math.max(1,Math.round(w*s)),dh=Math.max(1,Math.round(h*s))
- const x=Math.floor((640-dw)/2),y=Math.floor((640-dh)/2)
- transform=r=>[...r.slice(0,4).map((v,i)=>i%2?Math.min(h,Math.max(0,(v-y)*h/dh)):Math.min(w,Math.max(0,(v-x)*w/dw))),r[4],r[5]]
- const c=document.createElement('canvas');c.width=c.height=640
- const ctx=c.getContext('2d');ctx.fillStyle='#727272';ctx.fillRect(0,0,640,640);ctx.drawImage(frame,x,y,dw,dh)
- const n=640*640,p=ctx.getImageData(0,0,640,640).data,f=new Float32Array(n*3)
- for(let j=0;j<n;j++)for(let k=0;k<3;k++)f[k*n+j]=p[j*4+k]/255
- tensor=new ort.Tensor('float32',f,[1,3,640,640])
+  const w=frame.width,h=frame.height,s=640/Math.max(w,h),dw=Math.max(1,Math.round(w*s)),dh=Math.max(1,Math.round(h*s))
+  const x=Math.floor((640-dw)/2),y=Math.floor((640-dh)/2)
+  transform=r=>[...r.slice(0,4).map((v,idx)=>idx%2?Math.min(h,Math.max(0,(v-y)*h/dh)):Math.min(w,Math.max(0,(v-x)*w/dw))),r[4],r[5]]
+  const c=document.createElement('canvas');c.width=c.height=640
+  const ctx=c.getContext('2d');ctx.fillStyle='#727272';ctx.fillRect(0,0,640,640);ctx.drawImage(frame,x,y,dw,dh)
+  const n=640*640,p=ctx.getImageData(0,0,640,640).data,f=new Float32Array(n*3)
+  for(let j=0;j<n;j++)for(let k=0;k<3;k++)f[k*n+j]=p[j*4+k]/255
+  tensor=new ort.Tensor('float32',f,[1,3,640,640])
 }
-function post(i,out){
- const a=out.data,raw=[]
- if(out.dims.join()!==(i===1?'1,300,6':'1,84,8400'))throw Error('模型輸出格式不符')
- if(i===1){
-  for(let j=0;j<a.length;j+=6)if(a[j+4]>=limit)raw.push([a[j],a[j+1],a[j+2],a[j+3],a[j+5],a[j+4]])
- }else{
-  const n=8400
-  for(let j=0;j<n;j++){
-   let id=-1,p=-1
-   for(let k=0;k<80;k++){let v=a[(4+k)*n+j];if(v>p){id=k;p=v}}
-   if(p<limit)continue
-   // THU-MIG v8 exports xyxy. iMoonLab v13 exports center x,y and width,height.
-   const x=a[j],y=a[j+n],u=a[j+2*n],v=a[j+3*n]
-   raw.push(i===2?[x-u/2,y-v/2,x+u/2,y+v/2,id,p]:[x,y,u,v,id,p])
+
+function decodeAll(i,out){
+  const a=out.data,decoded=[]
+  if(out.dims.join()!==(i===1?'1,300,6':'1,84,8400'))throw Error('模型輸出格式不符')
+  if(i===1){
+    for(let j=0;j<a.length;j+=6)if(a[j+4]>=MIN_CONF)decoded.push([a[j],a[j+1],a[j+2],a[j+3],a[j+5],a[j+4]])
+  }else{
+    const n=8400
+    for(let j=0;j<n;j++){
+      let id=-1,p=-1
+      for(let k=0;k<80;k++){let v=a[(4+k)*n+j];if(v>p){id=k;p=v}}
+      if(p<MIN_CONF)continue
+      // THU-MIG v8 exports xyxy. iMoonLab v13 exports center x,y and width,height.
+      const x=a[j],y=a[j+n],u=a[j+2*n],v=a[j+3*n]
+      decoded.push(i===2?[x-u/2,y-v/2,x+u/2,y+v/2,id,p]:[x,y,u,v,id,p])
+    }
   }
- }
- raw.sort((a,b)=>b[5]-a[5])
- const keep=[]
- for(const r of raw){
-  if(i!==1&&keep.some(b=>b[4]===r[4]&&iou(b,r)>.7))continue
-  keep.push(r)
-  if(keep.length===300)break
- }
- return {raw,boxes:keep.map(transform)}
+  decoded.sort((a,b)=>b[5]-a[5])
+  return decoded
 }
+
+function filterAndNms(i,decoded,confThresh,iouThresh,mapFn=transform){
+  const raw=[]
+  for(const r of decoded){
+    if(r[5]<confThresh)break
+    raw.push(r)
+  }
+  const keep=[]
+  for(const r of raw){
+    if(i!==1&&keep.some(b=>b[4]===r[4]&&iou(b,r)>iouThresh))continue
+    keep.push(r)
+    if(keep.length===300)break
+  }
+  return {raw,boxes:keep.map(mapFn)}
+}
+
 function score(boxes,gt){
- if(!gt)return null
- const used=new Set(),hit=[]
- for(const b of boxes){
-  let pos=-1,best=.5
-  gt.forEach((t,j)=>{if(!used.has(j)&&b[4]===t[4]&&iou(b,t)>=best){pos=j;best=iou(b,t)}})
-  if(pos>=0)used.add(pos)
-  hit.push(pos>=0)
- }
- const tp=used.size
- return {tp,fp:boxes.length-tp,fn:gt.length-tp,precision:boxes.length?tp/boxes.length:null,recall:tp/gt.length,hit}
-}
-function draw(i,result){
- const c=$('view'+i),ctx=c.getContext('2d'),w=c.width=frame.width,h=c.height=frame.height
- ctx.drawImage(frame,0,0)
- const size=Math.max(11,Math.round(w/39)),color=colors[i]
- ctx.lineWidth=Math.max(2,w/330);ctx.font='bold '+size+'px "Microsoft JhengHei"'
- function rect(r){ctx.strokeRect(r[0],r[1],r[2]-r[0],r[3]-r[1])}
- if(result){
-  const raw=i!==1&&$('before').checked
-  ctx.strokeStyle=color
-  for(const r of raw?result.raw.map(transform):result.boxes)rect(r)
-  const used=[];if(!raw)for(const r of result.boxes){
-   const text=names[r[4]]+' '+Math.round(r[5]*100)+'%',tw=ctx.measureText(text).width+8
-   const x=Math.max(0,Math.min(w-tw,r[0]));let y=r[1]>size*1.45?r[1]-size*1.45:r[1];while(y+3*size<h&&used.some(([l,t,u])=>x<l+u&&x+tw>l&&Math.abs(y-t)<1.45*size))y+=size*1.5;used.push([x,y,tw])
-   ctx.fillStyle=color;ctx.fillRect(x,y,tw,size*1.45);ctx.fillStyle='#07121c';ctx.fillText(text,x+4,y+size*1.1)
+  if(!gt)return null
+  const used=new Set(),hit=[],matches=[]
+  for(const b of boxes){
+    let pos=-1,best=.5
+    gt.forEach((t,j)=>{if(!used.has(j)&&b[4]===t[4]){const v=iou(b,t);if(v>=best){pos=j;best=v}}})
+    if(pos>=0)used.add(pos)
+    const isHit=pos>=0
+    hit.push(isHit)
+    matches.push({hit:isHit,gtIndex:pos,bestIou:isHit?best:0})
   }
- }
- if(current.gt&&$('gt').checked){
-  ctx.setLineDash([6,4]);ctx.strokeStyle='white';ctx.shadowColor='black';ctx.shadowBlur=3
-  current.gt.forEach(rect)
- }
+  boxes.forEach((b,idx)=>{
+    if(!matches[idx].hit){
+      let bestAny=0
+      gt.forEach(t=>{if(b[4]===t[4])bestAny=Math.max(bestAny,iou(b,t))})
+      matches[idx].bestIou=bestAny
+    }
+  })
+  const missedGt=gt.filter((_,j)=>!used.has(j))
+  const tp=used.size,fp=boxes.length-tp,fn=gt.length-tp
+  const precision=boxes.length?tp/boxes.length:null
+  const recall=gt.length?tp/gt.length:null
+  const f1=(tp+fp+fn)?(2*tp)/(2*tp+fp+fn):null
+  return {tp,fp,fn,precision,recall,f1,hit,matches,missedGt}
 }
+
+function canvasMetrics(c){
+  const rect=c.getBoundingClientRect()
+  const cw=c.width||1,ch=c.height||1
+  const scale=Math.min(rect.width/cw,rect.height/ch)
+  const rw=cw*scale,rh=ch*scale
+  return {ox:rect.left+(rect.width-rw)/2,oy:rect.top+(rect.height-rh)/2,rw,rh,scale,cw,ch}
+}
+
+function draw(i,result){
+  const c=$('view'+i),ctx=c.getContext('2d'),w=c.width=frame.width,h=c.height=frame.height
+  ctx.drawImage(frame,0,0)
+  const size=Math.max(11,Math.round(w/39)),baseLw=Math.max(2,w/330),color=colors[i]
+  ctx.lineWidth=baseLw;ctx.font='bold '+size+'px "Microsoft JhengHei"'
+  const rect=r=>ctx.strokeRect(r[0],r[1],r[2]-r[0],r[3]-r[1])
+  const errOn=$('errorMode').checked&&current?.gt&&result?.score&&!(i!==1&&$('before').checked)
+
+  if(result){
+    const raw=i!==1&&$('before').checked
+    if(errOn){
+      // Missed GT (FN) first so predictions draw crisply on top
+      for(let k=0;k<result.score.missedGt.length;k++){
+        const g=result.score.missedGt[k],isHover=hoverInfo&&hoverInfo.panel===i&&hoverInfo.kind==='fn'&&hoverInfo.idx===k
+        ctx.save()
+        ctx.fillStyle='rgba(251,191,36,0.14)'
+        ctx.fillRect(g[0],g[1],g[2]-g[0],g[3]-g[1])
+        ctx.setLineDash([7,4]);ctx.strokeStyle='#fbbf24';ctx.lineWidth=isHover?baseLw*2.2:baseLw*1.15
+        rect(g)
+        ctx.restore()
+      }
+      result.boxes.forEach((r,k)=>{
+        const m=result.score.matches[k],isHover=hoverInfo&&hoverInfo.panel===i&&hoverInfo.kind==='pred'&&hoverInfo.idx===k
+        ctx.save()
+        ctx.strokeStyle=m.hit?'#34d399':'#fb7185'
+        ctx.lineWidth=isHover?baseLw*2.4:baseLw
+        if(isHover){ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10}
+        rect(r)
+        ctx.restore()
+      })
+    }else{
+      ctx.strokeStyle=color
+      const list=raw?result.raw.map(transform):result.boxes
+      list.forEach((r,k)=>{
+        const isHover=!raw&&hoverInfo&&hoverInfo.panel===i&&hoverInfo.kind==='pred'&&hoverInfo.idx===k
+        ctx.save()
+        if(isHover){ctx.lineWidth=baseLw*2.4;ctx.shadowColor=color;ctx.shadowBlur=10}
+        rect(r)
+        ctx.restore()
+      })
+    }
+    const used=[]
+    if(!raw){
+      if(errOn){
+        for(const g of result.score.missedGt){
+          const text='漏檢 '+names[g[4]],tw=ctx.measureText(text).width+8
+          const x=Math.max(0,Math.min(w-tw,g[0])),y=g[1]>size*1.45?g[1]-size*1.45:g[1]
+          ctx.fillStyle='#fbbf24';ctx.fillRect(x,y,tw,size*1.4);ctx.fillStyle='#120d00';ctx.fillText(text,x+4,y+size*1.08)
+        }
+      }
+      result.boxes.forEach((r,k)=>{
+        const m=result.score?.matches?.[k]
+        const prefix=errOn?(m?.hit?'✓ ':'✕ '):''
+        const bg=errOn?(m?.hit?'#34d399':'#fb7185'):color
+        const text=prefix+names[r[4]]+' '+Math.round(r[5]*100)+'%',tw=ctx.measureText(text).width+8
+        const x=Math.max(0,Math.min(w-tw,r[0]));let y=r[1]>size*1.45?r[1]-size*1.45:r[1]
+        while(y+3*size<h&&used.some(([l,t,u])=>x<l+u&&x+tw>l&&Math.abs(y-t)<1.45*size))y+=size*1.5
+        used.push([x,y,tw])
+        ctx.fillStyle=bg;ctx.fillRect(x,y,tw,size*1.45);ctx.fillStyle='#07121c';ctx.fillText(text,x+4,y+size*1.1)
+      })
+    }
+  }
+
+  if(current?.gt&&$('gt').checked){
+    ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='white';ctx.shadowColor='black';ctx.shadowBlur=3
+    current.gt.forEach(rect)
+    ctx.restore()
+  }
+}
+
 function median(values){
- const sorted=values.slice().sort((a,b)=>a-b),n=sorted.length
- return (sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2
+  const sorted=values.slice().sort((a,b)=>a-b),n=sorted.length
+  return (sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2
 }
 const pct=v=>v==null?'—':(v*100).toFixed(1)+'%'
+
 function render(){
- const totals=runs.map(r=>median(r.map(x=>x.total)))
- runs.forEach((r,i)=>{
-  const last=r.at(-1),s=last.score
-  draw(i,last)
-  const fields=[['偵測數量',last.boxes.length+' 個'],['精確率',pct(s?.precision)],['召回率',pct(s?.recall)]]
-  $('stats'+i).innerHTML='<div><strong>'+totals[i].toFixed(1)+' ms</strong><small>總耗時中位數</small><small class="push">模型 '+median(r.map(x=>x.model)).toFixed(1)+' · 後處理 '+median(r.map(x=>x.post)).toFixed(2)+' ms</small></div>'+
-  '<div class="bar"><i style="width:'+totals[i]/Math.max(...totals)*100+'%"></i></div>'+
-  '<div><small>'+(i===1?'Top-K 300 → 門檻篩選':last.raw.length+' 個候選 → NMS')+' → '+last.boxes.length+' 個結果</small></div>'+
-  '<div class="grid">'+fields.map(([k,v])=>'<div><small>'+k+'</small><span>'+v+'</span></div>').join('')+'</div>'+
-  '<div class="detail">'+(s?'命中 '+s.tp+'　誤報 '+s.fp+'　漏檢 '+s.fn:'自選圖片沒有標註，無法評分')+'</div>'
- })
- const ranking=models.map((name,i)=>({name,ms:totals[i]})).sort((a,b)=>a.ms-b.ms)
- $('summary').textContent='本次耗時（由短到長）　'+ranking.map(r=>r.name+' '+r.ms.toFixed(1)+' ms').join('　·　')
- $('note').textContent=($('before').checked?'v8、v13 顯示 NMS 前的候選框，數據仍採用最終結果。':'框上百分比為信心分數。')+'本次各測 '+runs[0].length+' 次，門檻 '+Math.round(limit*100)+'%。'+(current.gt?'配對標準為同類別且 IoU ≥ 0.50。':'')+'此處僅反映單張圖片與本機效能。'
+  const totals=runs.map(r=>median(r.map(x=>x.total))),maxTotal=Math.max(...totals,1)
+  $('errorLegend').classList.toggle('show',Boolean($('errorMode').checked&&current?.gt))
+  $('nmsTag').classList.toggle('highlight',Math.abs(nmsIou-0.70)>0.001)
+  $('v10Invariant')?.classList.toggle('show',Math.abs(nmsIou-0.70)>0.001)
+
+  runs.forEach((r,i)=>{
+    const last=r.at(-1),s=last.score
+    draw(i,last)
+    const fields=[['偵測數量',last.boxes.length+' 個'],['精確率',pct(s?.precision)],['召回率',pct(s?.recall)],['F1',pct(s?.f1)]]
+    $('stats'+i).innerHTML=
+      '<div><strong>'+totals[i].toFixed(1)+' ms</strong><small>總耗時中位數</small><small class="push">模型 '+median(r.map(x=>x.model)).toFixed(1)+' · 後處理 '+median(r.map(x=>x.post)).toFixed(2)+' ms</small></div>'+
+      '<div class="bar"><i style="width:'+Math.min(100,totals[i]/maxTotal*100)+'%"></i></div>'+
+      '<div><small>'+(i===1?'Top-K 300 → 門檻篩選':last.raw.length+' 個候選 → NMS (IoU '+nmsIou.toFixed(2)+')')+' → '+last.boxes.length+' 個結果</small></div>'+
+      '<div class="grid">'+fields.map(([k,v])=>'<div><small>'+k+'</small><span>'+v+'</span></div>').join('')+'</div>'+
+      '<div class="detail">'+(s?'命中 '+s.tp+'　誤報 '+s.fp+'　漏檢 '+s.fn:'自選圖片沒有標註，無法評分')+'</div>'
+  })
+
+  const ranking=models.map((name,i)=>({name,ms:totals[i]})).sort((a,b)=>a.ms-b.ms)
+  $('summary').textContent='本次耗時（由短到長）　'+ranking.map(r=>r.name+' '+r.ms.toFixed(1)+' ms').join('　·　')
+  $('note').textContent=($('before').checked?'v8、v13 顯示 NMS 前的候選框，數據仍採用最終結果。':'框上百分比為信心分數。')+
+    '本次各測 '+runs[0].length+' 次，信心門檻 '+Math.round(limit*100)+'%，NMS IoU '+nmsIou.toFixed(2)+'。'+
+    (current.gt?'配對標準為同類別且 IoU ≥ 0.50。':'')+'此處僅反映單張圖片與本機效能。'
 }
+
+function rescore(){
+  if(!runs)return
+  limit=+$('threshold').value/100
+  nmsIou=+$('nmsIou').value
+  runs.forEach((rounds,i)=>{
+    for(const entry of rounds){
+      if(!entry.decoded)continue
+      const res=filterAndNms(i,entry.decoded,limit,nmsIou)
+      entry.raw=res.raw
+      entry.boxes=res.boxes
+      entry.score=score(res.boxes,current.gt)
+    }
+  })
+  render()
+  if(batchCache.size===cases.length)renderDashboard()
+  $('status').textContent='● 比較完成（即時重算）'
+}
+
 async function infer(i){
- const sess=sessions[i],feed={[sess.inputNames[0]]:tensor},t=performance.now()
- const out=(await sess.run(feed))[sess.outputNames[0]],end=performance.now()
- const result=post(i,out),stop=performance.now()
- out.dispose()
- return {...result,model:end-t,post:stop-end,total:stop-t,score:score(result.boxes,current.gt)}
+  const sess=sessions[i],feed={[sess.inputNames[0]]:tensor},t=performance.now()
+  const out=(await sess.run(feed))[sess.outputNames[0]],end=performance.now()
+  const decoded=decodeAll(i,out)
+  const result=filterAndNms(i,decoded,limit,nmsIou),stop=performance.now()
+  out.dispose()
+  return {decoded,...result,model:end-t,post:stop-end,total:stop-t,score:score(result.boxes,current.gt)}
 }
+
 function lock(v){
- busy=v
- document.querySelectorAll('nav button,#rounds,#run,#threshold,#gt,#before,#csv').forEach(e=>e.disabled=v)
- $('gt').disabled=v||!current?.gt
- $('csv').disabled=v||!runs
+  busy=v
+  document.querySelectorAll('nav button,#rounds,#run,#batchRun,#threshold,#nmsIou,#gt,#before,#errorMode,#csv').forEach(e=>e.disabled=v)
+  $('gt').disabled=v||!current?.gt
+  $('errorMode').disabled=v||!current?.gt
+  $('csv').disabled=v||!runs
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,25))
 function order(round){return models.map((_,i)=>(i+round+models.length)%models.length)}
-async function run(sample){
- if(busy)return
- runs=null;lock(true)
- $('summary').textContent='';$('note').textContent='';$('status').textContent='準備圖片…'
- try{
-  if(sample){
-   current=sample
-   const img=new Image()
-   img.src=sample.file?URL.createObjectURL(sample.file):'data:image/jpeg;base64,'+sample.image
-   try{await img.decode()}finally{if(sample.file)URL.revokeObjectURL(img.src)}
-   if(sample.gt&&(img.naturalWidth!==sample.width||img.naturalHeight!==sample.height))throw Error('標註尺寸不符')
-   frame=document.createElement('canvas')
-   const factor=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight))
-   frame.width=Math.max(1,Math.round(img.naturalWidth*factor));frame.height=Math.max(1,Math.round(img.naturalHeight*factor))
-   frame.getContext('2d').drawImage(img,0,0,frame.width,frame.height)
-   prepare()
-   $('source').textContent=sample.gt?'COCO val2017 · #'+sample.key+' · '+sample.gt.length+' 個標註':sample.title
-   if(!sample.gt)$('gt').checked=false
-   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===(sample.key||'upload')))
-  }
-  limit=+$('threshold').value/100
-  const n=+$('rounds').value,trial=models.map(()=>[])
-  for(let i=0;i<models.length;i++){draw(i);$('stats'+i).textContent='暖機中…'}
-  for(let k=0;k<=n;k++){
-   $('status').textContent=k?'測速 '+k+' / '+n:'暖機中…'
-   await tick()
-   for(const i of order(k-1)){
-    const result=await infer(i)
-    if(!k){draw(i,result);$('stats'+i).textContent='重複測速中…'}
-    else trial[i].push(result)
-   }
-  }
-  runs=trial;render();$('status').textContent='● 比較完成'
- }catch(e){
-  console.error(e);$('status').textContent='測試失敗，請重新選圖'
-  current=frame=tensor=runs=null
-  $('source').textContent=''
-  for(let i=0;i<models.length;i++){$('stats'+i).textContent='沒有結果';$('view'+i).width=640}
- }finally{lock(false);$('run').disabled=!tensor}
+
+async function loadSampleImage(sample){
+  const img=new Image()
+  img.src=sample.file?URL.createObjectURL(sample.file):'data:image/jpeg;base64,'+sample.image
+  try{await img.decode()}finally{if(sample.file)URL.revokeObjectURL(img.src)}
+  if(sample.gt&&(img.naturalWidth!==sample.width||img.naturalHeight!==sample.height))throw Error('標註尺寸不符')
+  const f=document.createElement('canvas')
+  const factor=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight))
+  f.width=Math.max(1,Math.round(img.naturalWidth*factor));f.height=Math.max(1,Math.round(img.naturalHeight*factor))
+  f.getContext('2d').drawImage(img,0,0,f.width,f.height)
+  return f
 }
+
+async function run(sample,{force=false}={}){
+  if(busy)return
+  limit=+$('threshold').value/100
+  nmsIou=+$('nmsIou').value
+  const n=+$('rounds').value
+
+  // Fast restore from cache when switching between already-benchmarked built-in samples
+  if(sample&&sample.key&&!force&&sampleCache.has(sample.key)){
+    const cached=sampleCache.get(sample.key)
+    if(cached.runs[0].length===n){
+      current=sample;frame=cached.frame;transform=cached.transform;runs=cached.runs
+      $('source').textContent='COCO val2017 · #'+sample.key+' · '+sample.gt.length+' 個標註'
+      document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===sample.key))
+      rescore();lock(false);$('run').disabled=false
+      return
+    }
+  }
+
+  runs=null;lock(true);hoverInfo=null;hideInspector()
+  $('summary').textContent='';$('note').textContent='';$('status').textContent='準備圖片…'
+  try{
+    if(sample){
+      current=sample
+      frame=await loadSampleImage(sample)
+      prepare()
+      $('source').textContent=sample.gt?'COCO val2017 · #'+sample.key+' · '+sample.gt.length+' 個標註':sample.title
+      if(!sample.gt){$('gt').checked=false;$('errorMode').checked=false}
+      document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===(sample.key||'upload')))
+    }
+    const trial=models.map(()=>[])
+    for(let i=0;i<models.length;i++){draw(i);$('stats'+i).textContent='暖機中…'}
+    for(let k=0;k<=n;k++){
+      $('status').textContent=k?'測速 '+k+' / '+n:'暖機中…'
+      await tick()
+      for(const i of order(k-1)){
+        const result=await infer(i)
+        if(!k){draw(i,result);$('stats'+i).textContent='重複測速中…'}
+        else trial[i].push(result)
+      }
+    }
+    runs=trial
+    if(current.key){
+      sampleCache.set(current.key,{frame,transform,runs})
+      batchCache.set(current.key,{sample:current,transform,runs})
+    }
+    render()
+    if(batchCache.size===cases.length)renderDashboard()
+    $('status').textContent='● 比較完成'
+  }catch(e){
+    console.error(e);$('status').textContent='測試失敗，請重新選圖'
+    current=frame=tensor=runs=null
+    $('source').textContent=''
+    for(let i=0;i<models.length;i++){$('stats'+i).textContent='沒有結果';$('view'+i).width=640}
+  }finally{lock(false);$('run').disabled=!tensor&&!runs}
+}
+
+async function runBatchAll(){
+  if(busy)return
+  lock(true);hoverInfo=null;hideInspector()
+  limit=+$('threshold').value/100
+  nmsIou=+$('nmsIou').value
+  const n=+$('rounds').value
+  try{
+    for(let idx=0;idx<cases.length;idx++){
+      const sample=cases[idx]
+      const cached=sampleCache.get(sample.key)
+      if(cached&&cached.runs[0].length===n){
+        $('status').textContent='批次評測 ('+(idx+1)+'/'+cases.length+')：'+sample.title+'（沿用快取）'
+        batchCache.set(sample.key,{sample,transform:cached.transform,runs:cached.runs})
+        await tick()
+        continue
+      }
+      $('status').textContent='批次評測 ('+(idx+1)+'/'+cases.length+')：'+sample.title+'…'
+      current=sample
+      frame=await loadSampleImage(sample)
+      prepare()
+      $('source').textContent='COCO val2017 · #'+sample.key+' · '+sample.gt.length+' 個標註'
+      document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===sample.key))
+      const trial=models.map(()=>[])
+      for(let i=0;i<models.length;i++){draw(i);$('stats'+i).textContent='批次測速中…'}
+      for(let k=1;k<=n;k++){
+        await tick()
+        for(const i of order(k-1)){
+          trial[i].push(await infer(i))
+        }
+      }
+      runs=trial
+      sampleCache.set(sample.key,{frame,transform,runs:trial})
+      batchCache.set(sample.key,{sample,transform,runs:trial})
+      render()
+    }
+    // Restore last viewed sample cleanly
+    const lastSample=cases[cases.length-1],lastEntry=sampleCache.get(lastSample.key)
+    current=lastSample;frame=lastEntry.frame;transform=lastEntry.transform;runs=lastEntry.runs
+    $('source').textContent='COCO val2017 · #'+lastSample.key+' · '+lastSample.gt.length+' 個標註'
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===lastSample.key))
+    rescore()
+    renderDashboard()
+    $('status').textContent='● 全部 5 張評測完成'
+  }catch(e){
+    console.error(e);$('status').textContent='批次評測失敗'
+  }finally{
+    lock(false)
+  }
+}
+
+function computeBatchAggregate(){
+  const totalGt=cases.reduce((acc,c)=>acc+c.gt.length,0)
+  const rows=models.map((name,i)=>{
+    let det=0,tp=0,fp=0,fn=0
+    const modMeds=[],postMeds=[],totMeds=[]
+    for(const sample of cases){
+      const entry=batchCache.get(sample.key)
+      if(!entry)continue
+      const r=entry.runs[i]
+      modMeds.push(median(r.map(x=>x.model)))
+      postMeds.push(median(r.map(x=>x.post)))
+      totMeds.push(median(r.map(x=>x.total)))
+      const last=r.at(-1)
+      const res=filterAndNms(i,last.decoded,limit,nmsIou,entry.transform)
+      const sc=score(res.boxes,sample.gt)
+      det+=res.boxes.length;tp+=sc.tp;fp+=sc.fp;fn+=sc.fn
+    }
+    const precision=det?tp/det:null
+    const recall=totalGt?tp/totalGt:null
+    const f1=(tp+fp+fn)?(2*tp)/(2*tp+fp+fn):null
+    return {
+      i,name,arch:i===1?'一對一 · NMS-free':'一對多 · NMS',
+      det,tp,fp,fn,precision,recall,f1,
+      modelMs:median(modMeds),postMs:median(postMeds),totalMs:median(totMeds)
+    }
+  })
+  return {totalGt,rows}
+}
+
+function renderLatencySvg(rows){
+  const maxMs=Math.max(...rows.map(r=>r.totalMs),1)*1.12
+  const W=540,H=195,padL=94,padR=148,barH=28
+  let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'">'
+  rows.forEach((r,idx)=>{
+    const y=22+idx*54
+    const mw=(r.modelMs/maxMs)*(W-padL-padR)
+    const pw=(r.postMs/maxMs)*(W-padL-padR)
+    svg+='<text x="'+(padL-10)+'" y="'+(y+19)+'" text-anchor="end" fill="#e6f0fc" font-size="13" font-weight="700">'+r.name+'</text>'
+    svg+='<rect x="'+padL+'" y="'+y+'" width="'+mw.toFixed(1)+'" height="'+barH+'" rx="5" fill="'+colors[r.i]+'" fill-opacity="0.92"/>'
+    if(pw>0.8){
+      svg+='<rect x="'+(padL+mw).toFixed(1)+'" y="'+y+'" width="'+Math.max(2,pw).toFixed(1)+'" height="'+barH+'" rx="3" fill="#ff5f7a"/>'
+    }
+    const label=r.totalMs.toFixed(1)+' ms'+(r.i===1?' (NMS 0.00 ms)':' (後處理 '+r.postMs.toFixed(2)+' ms)')
+    svg+='<text x="'+(padL+mw+Math.max(0,pw)+8).toFixed(1)+'" y="'+(y+19)+'" fill="'+(r.i===1?'#62f3ce':'#c8d6e6')+'" font-size="12" font-weight="'+(r.i===1?'700':'400')+'">'+label+'</text>'
+  })
+  svg+='<rect x="'+padL+'" y="176" width="12" height="8" rx="2" fill="#62f3ce"/><text x="'+(padL+17)+'" y="184" fill="#9fb4ca" font-size="11.5">模型推論 (Model)</text>'
+  svg+='<rect x="'+(padL+145)+'" y="176" width="12" height="8" rx="2" fill="#ff5f7a"/><text x="'+(padL+162)+'" y="184" fill="#9fb4ca" font-size="11.5">JS 後處理 / NMS</text>'
+  svg+='</svg>'
+  $('latencyChart').innerHTML=svg
+}
+
+function renderTradeoffSvg(rows){
+  const W=540,H=215,pL=48,pR=62,pT=22,pB=34,pw=W-pL-pR,ph=H-pT-pB
+  let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'">'
+  if(activeChartTab==='local'){
+    const xs=rows.map(r=>r.totalMs),ys=rows.map(r=>(r.f1||0)*100)
+    const minX=Math.max(0,Math.min(...xs)*0.82),maxX=Math.max(...xs)*1.14
+    const minY=Math.max(0,Math.floor(Math.min(...ys)-8)),maxY=Math.min(100,Math.ceil(Math.max(...ys)+6))
+    const sx=v=>pL+((v-minX)/(maxX-minX||1))*pw
+    const sy=v=>pT+ph-((v-minY)/(maxY-minY||1))*ph
+    svg+='<rect x="'+pL+'" y="'+pT+'" width="'+(pw*0.42).toFixed(1)+'" height="'+(ph*0.42).toFixed(1)+'" fill="rgba(98,243,206,0.06)" rx="6"/>'
+    svg+='<text x="'+(pL+8)+'" y="'+(pT+15)+'" fill="#62f3ce" font-size="11">理想區域（更快 + 更準）</text>'
+    for(let g=0;g<=3;g++){
+      const yv=minY+(maxY-minY)*(g/3),yy=sy(yv)
+      svg+='<line x1="'+pL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+yy.toFixed(1)+'" stroke="#243140" stroke-dasharray="3,3"/>'
+      svg+='<text x="'+(pL-6)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" fill="#8fa4ba" font-size="11">'+yv.toFixed(0)+'%</text>'
+    }
+    svg+='<line x1="'+pL+'" y1="'+(pT+ph)+'" x2="'+(W-pR)+'" y2="'+(pT+ph)+'" stroke="#3a4c62"/>'
+    svg+='<line x1="'+pL+'" y1="'+pT+'" x2="'+pL+'" y2="'+(pT+ph)+'" stroke="#3a4c62"/>'
+    rows.forEach(r=>{
+      const cx=sx(r.totalMs),cy=sy((r.f1||0)*100)
+      svg+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="8" fill="'+colors[r.i]+'" stroke="#0c1017" stroke-width="2"/>'
+      const anchor=cx>W-120?'end':'start',dx=anchor==='end'?-12:12
+      svg+='<text x="'+(cx+dx).toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="'+anchor+'" fill="'+colors[r.i]+'" font-size="12" font-weight="700">'+r.name+' ('+((r.f1||0)*100).toFixed(1)+'% · '+r.totalMs.toFixed(0)+'ms)</text>'
+    })
+    svg+='<text x="'+(pL+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" fill="#9eb4ca" font-size="11.5">本機 WASM 總耗時中位數 (ms) ← 越左越快</text>'
+  }else{
+    const minX=1,maxX=18,minY=35,maxY=56
+    const sx=v=>pL+((v-minX)/(maxX-minX))*pw
+    const sy=v=>pT+ph-((v-minY)/(maxY-minY))*ph
+    for(const yv of [38,44,50,55]){
+      const yy=sy(yv)
+      svg+='<line x1="'+pL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+yy.toFixed(1)+'" stroke="#243140" stroke-dasharray="3,3"/>'
+      svg+='<text x="'+(pL-6)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" fill="#8fa4ba" font-size="11">'+yv+'%</text>'
+    }
+    svg+='<line x1="'+pL+'" y1="'+(pT+ph)+'" x2="'+(W-pR)+'" y2="'+(pT+ph)+'" stroke="#3a4c62"/>'
+    svg+='<line x1="'+pL+'" y1="'+pT+'" x2="'+pL+'" y2="'+(pT+ph)+'" stroke="#3a4c62"/>'
+    const path=pts=>'M'+pts.map(p=>sx(p.ms).toFixed(1)+','+sy(p.ap).toFixed(1)).join(' L')
+    svg+='<path d="'+path(PAPER_CURVES.v8)+'" fill="none" stroke="#ffbf69" stroke-width="2.2" stroke-dasharray="5,4"/>'
+    svg+='<path d="'+path(PAPER_CURVES.v10)+'" fill="none" stroke="#62f3ce" stroke-width="2.6"/>'
+    for(const p of PAPER_CURVES.v8){
+      svg+='<circle cx="'+sx(p.ms).toFixed(1)+'" cy="'+sy(p.ap).toFixed(1)+'" r="4.5" fill="#ffbf69"/>'
+      if(p.s==='N'||p.s==='X')svg+='<text x="'+(sx(p.ms)+6).toFixed(1)+'" y="'+(sy(p.ap)+13).toFixed(1)+'" fill="#ffbf69" font-size="11">v8-'+p.s+' ('+p.ap+')</text>'
+    }
+    for(const p of PAPER_CURVES.v10){
+      svg+='<circle cx="'+sx(p.ms).toFixed(1)+'" cy="'+sy(p.ap).toFixed(1)+'" r="'+(p.s==='N'?6.5:4.5)+'" fill="#62f3ce" stroke="#0c1017" stroke-width="1.5"/>'
+      if(p.s==='N'||p.s==='X')svg+='<text x="'+(sx(p.ms)+7).toFixed(1)+'" y="'+(sy(p.ap)-7).toFixed(1)+'" fill="#62f3ce" font-size="11" font-weight="700">v10-'+p.s+' ('+p.ap+')</text>'
+    }
+    svg+='<text x="'+(sx(1.84)+7).toFixed(1)+'" y="'+(sy(38.5)+15).toFixed(1)+'" fill="#62f3ce" font-size="10.5">1.84ms (-70% 延遲)</text>'
+    svg+='<text x="'+(pL+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" fill="#9eb4ca" font-size="11.5">T4 GPU TensorRT FP16 端到端延遲 (ms) · 註：YOLOv13 未列於 YOLOv10 原論文表 1</text>'
+  }
+  svg+='</svg>'
+  $('tradeoffChart').innerHTML=svg
+}
+
+function renderDashboard(){
+  if(batchCache.size<cases.length)return
+  const {totalGt,rows}=computeBatchAggregate()
+  $('dashboard').classList.add('show')
+  $('batchMeta').textContent='5 張 COCO 範例 · 共 '+totalGt+' 個標註 · 門檻 '+Math.round(limit*100)+'% · NMS IoU '+nmsIou.toFixed(2)
+  $('batchBody').innerHTML=rows.map(r=>
+    '<tr><td><span class="dot" style="background:'+colors[r.i]+'"></span><b>'+r.name+'</b></td>'+
+    '<td class="muted">'+r.arch+'</td>'+
+    '<td>'+r.det+'</td><td>'+r.tp+'</td><td>'+r.fp+'</td><td>'+r.fn+'</td>'+
+    '<td>'+pct(r.precision)+'</td><td>'+pct(r.recall)+'</td><td><b>'+pct(r.f1)+'</b></td>'+
+    '<td>'+r.modelMs.toFixed(1)+' ms</td><td>'+r.postMs.toFixed(2)+' ms</td><td><b>'+r.totalMs.toFixed(1)+' ms</b></td></tr>'
+  ).join('')
+  renderLatencySvg(rows)
+  renderTradeoffSvg(rows)
+}
+
+function hideInspector(){
+  $('inspector').style.display='none'
+}
+
+function handleCanvasHover(i,e){
+  if(!runs||!frame||busy){hideInspector();return}
+  const c=$('view'+i),last=runs[i]?.at(-1)
+  if(!last)return
+  const m=canvasMetrics(c)
+  const fx=(e.clientX-m.ox)/m.scale,fy=(e.clientY-m.oy)/m.scale
+  if(fx<0||fy<0||fx>m.cw||fy>m.ch){
+    if(hoverInfo?.panel===i){hoverInfo=null;draw(i,last)}
+    hideInspector();return
+  }
+  const errOn=$('errorMode').checked&&current?.gt&&last.score&&!(i!==1&&$('before').checked)
+  let best=null,bestArea=Infinity
+  last.boxes.forEach((r,idx)=>{
+    if(fx>=r[0]&&fx<=r[2]&&fy>=r[1]&&fy<=r[3]){
+      const area=(r[2]-r[0])*(r[3]-r[1])
+      if(area<bestArea){bestArea=area;best={panel:i,kind:'pred',idx,box:r}}
+    }
+  })
+  if(!best&&errOn&&last.score?.missedGt){
+    last.score.missedGt.forEach((g,idx)=>{
+      if(fx>=g[0]&&fx<=g[2]&&fy>=g[1]&&fy<=g[3]){
+        const area=(g[2]-g[0])*(g[3]-g[1])
+        if(area<bestArea){bestArea=area;best={panel:i,kind:'fn',idx,box:g}}
+      }
+    })
+  }
+  if(!best){
+    if(hoverInfo?.panel===i){hoverInfo=null;draw(i,last)}
+    hideInspector();return
+  }
+  if(!hoverInfo||hoverInfo.panel!==best.panel||hoverInfo.kind!==best.kind||hoverInfo.idx!==best.idx){
+    const prevPanel=hoverInfo?.panel
+    hoverInfo=best
+    if(prevPanel!=null&&prevPanel!==i&&runs[prevPanel])draw(prevPanel,runs[prevPanel].at(-1))
+    draw(i,last)
+  }
+  const tip=$('inspector'),b=best.box
+  if(best.kind==='fn'){
+    tip.innerHTML='<div><b>'+names[b[4]]+'</b><span class="tag fn">漏檢 FN</span></div>'+
+      '<div class="muted">標註尺寸：'+Math.round(b[2]-b[0])+' × '+Math.round(b[3]-b[1])+' px</div>'+
+      '<div class="muted">模型未產生 IoU ≥ 0.50 的同類預測</div>'
+  }else{
+    const match=last.score?.matches?.[best.idx]
+    const tagHtml=match?(match.hit?'<span class="tag tp">命中 TP</span>':'<span class="tag fp">誤報 FP</span>'):''
+    const iouLine=match?(match.hit?'最佳配對 IoU：<b>'+match.bestIou.toFixed(2)+'</b>':'同類最高 IoU：<b>'+match.bestIou.toFixed(2)+'</b>'):'無標註可供配對'
+    tip.innerHTML='<div><b>'+models[i]+' · '+names[b[4]]+'</b>'+tagHtml+'</div>'+
+      '<div>信心分數：<b>'+(b[5]*100).toFixed(1)+'%</b></div>'+
+      '<div class="muted">'+iouLine+'</div>'
+  }
+  tip.style.display='block'
+  const tx=Math.min(window.innerWidth-250,e.clientX+16),ty=Math.min(window.innerHeight-95,e.clientY+16)
+  tip.style.left=Math.max(8,tx)+'px';tip.style.top=Math.max(8,ty)+'px'
+}
+
+for(let i=0;i<3;i++){
+  $('view'+i).addEventListener('mousemove',e=>handleCanvasHover(i,e))
+  $('view'+i).addEventListener('mouseleave',()=>{
+    if(hoverInfo?.panel===i){hoverInfo=null;if(runs?.[i])draw(i,runs[i].at(-1))}
+    hideInspector()
+  })
+}
+
 for(const sample of cases){
- const b=document.createElement('button');b.id=sample.key;b.textContent=sample.title;b.onclick=()=>run(sample);$('choices').insertBefore(b,$('upload'))
+  const b=document.createElement('button')
+  b.id=sample.key;b.textContent=sample.title;b.dataset.demo='sample-'+sample.key
+  b.onclick=()=>run(sample)
+  $('choices').insertBefore(b,$('upload'))
 }
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{const f=e.target.files[0];if(f)run({file:f,title:f.name});e.target.value=''}
-$('run').onclick=()=>run()
-$('threshold').oninput=e=>$('value').textContent=e.target.value+'%'
-$('threshold').onchange=()=>{if(tensor)run()}
-$('gt').onchange=$('before').onchange=()=>{if(runs)render()}
+$('run').onclick=()=>run(undefined,{force:true})
+$('batchRun').onclick=()=>runBatchAll()
+$('threshold').oninput=e=>{$('value').textContent=e.target.value+'%';if(runs)rescore()}
+$('threshold').onchange=()=>{if(runs)rescore();else if(tensor)run()}
+$('nmsIou').oninput=e=>{$('nmsValue').textContent=(+e.target.value).toFixed(2);if(runs)rescore()}
+$('nmsIou').onchange=()=>{if(runs)rescore()}
+$('gt').onchange=$('before').onchange=$('errorMode').onchange=()=>{if(runs)render()}
+$('tabLocal').onclick=()=>{$('tabLocal').classList.add('active');$('tabPaper').classList.remove('active');activeChartTab='local';if(batchCache.size===cases.length)renderDashboard()}
+$('tabPaper').onclick=()=>{$('tabPaper').classList.add('active');$('tabLocal').classList.remove('active');activeChartTab='paper';if(batchCache.size===cases.length)renderDashboard()}
+
 $('csv').onclick=()=>{
- const lines=['sample,model,threshold,round,order,model_ms,post_ms,total_ms,detections,tp,fp,fn,precision,recall']
- runs.forEach((r,i)=>r.forEach((a,j)=>{const s=a.score
- lines.push([current.key||'upload',models[i],limit,j+1,1+order(j).indexOf(i),a.model,a.post,a.total,a.boxes.length,s?.tp,s?.fp,s?.fn,s?.precision,s?.recall].join(','))}))
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));link.download='yolo-'+(current.key||'local')+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+  const lines=['sample,model,threshold,nms_iou,round,order,model_ms,post_ms,total_ms,detections,tp,fp,fn,precision,recall,f1']
+  runs.forEach((r,i)=>r.forEach((a,j)=>{const s=a.score
+    lines.push([current.key||'upload',models[i],limit,nmsIou.toFixed(2),j+1,1+order(j).indexOf(i),a.model,a.post,a.total,a.boxes.length,s?.tp,s?.fp,s?.fn,s?.precision,s?.recall,s?.f1].join(','))}))
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));link.download='yolo-'+(current.key||'local')+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
+$('batchCsv').onclick=()=>{
+  if(batchCache.size<cases.length)return
+  const {rows}=computeBatchAggregate()
+  const lines=['model,threshold,nms_iou,detections,tp,fp,fn,precision,recall,f1,model_median_ms,post_median_ms,total_median_ms']
+  rows.forEach(r=>lines.push([r.name,limit,nmsIou.toFixed(2),r.det,r.tp,r.fp,r.fn,r.precision,r.recall,r.f1,r.modelMs.toFixed(2),r.postMs.toFixed(2),r.totalMs.toFixed(2)].join(',')))
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));link.download='yolo-batch-5samples.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+
+// Presenter HUD, Spotlight, Virtual Cursor & __demo automation hooks
+document.addEventListener('mousemove',e=>{
+  if(!cursorEnabled)return
+  const c=$('demoCursor');c.style.left=e.clientX+'px';c.style.top=e.clientY+'px'
+})
+document.addEventListener('mousedown',e=>{
+  if(!cursorEnabled)return
+  const d=document.createElement('div');d.className='demo-ripple';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px'
+  document.body.appendChild(d);setTimeout(()=>d.remove(),480)
+})
+
+window.__demo={
+  setCaption(chapter,text,step,total){
+    $('demoChap').textContent=chapter||''
+    $('demoSub').textContent=text||''
+    $('demoStep').textContent=(step&&total)?(step+' / '+total):''
+    $('demoHud').classList.remove('hidden')
+  },
+  hideHud(){
+    $('demoHud').classList.add('hidden')
+    $('demoSpot').classList.remove('show')
+  },
+  spotlight(selector){
+    const spot=$('demoSpot')
+    if(!selector){spot.classList.remove('show');return}
+    const el=typeof selector==='string'?document.querySelector(selector):selector
+    if(!el){spot.classList.remove('show');return}
+    const r=el.getBoundingClientRect(),pad=6
+    spot.style.left=(r.left-pad)+'px';spot.style.top=(r.top-pad)+'px'
+    spot.style.width=(r.width+pad*2)+'px';spot.style.height=(r.height+pad*2)+'px'
+    spot.classList.add('show')
+  },
+  enableCursor(v){
+    cursorEnabled=Boolean(v)
+    $('demoCursor').classList.toggle('show',cursorEnabled)
+  },
+  setCountdown(text){
+    const el=$('demoCountdown')
+    if(!text){el.classList.remove('show');return}
+    el.textContent=text;el.classList.add('show')
+  },
+  getBoxScreenCoords(panelIdx,mode='tp'){
+    const last=runs?.[panelIdx]?.at(-1),c=$('view'+panelIdx)
+    if(!last||!c)return null
+    const m=canvasMetrics(c)
+    let box=null
+    if(mode==='fn'&&last.score?.missedGt?.length){
+      box=last.score.missedGt.slice().sort((a,b)=>(b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1]))[0]
+    }else if(mode==='fp'&&last.score?.matches){
+      const fps=last.boxes.filter((_,idx)=>!last.score.matches[idx].hit)
+      if(fps.length)box=fps.sort((a,b)=>(b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1]))[0]
+    }
+    if(!box&&last.boxes.length){
+      box=last.boxes.slice().sort((a,b)=>(b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1]))[0]
+    }
+    if(!box)return null
+    const cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2
+    return {x:m.ox+cx*m.scale,y:m.oy+cy*m.scale,width:(box[2]-box[0])*m.scale,height:(box[3]-box[1])*m.scale}
+  },
+  waitForIdle(){
+    return new Promise(resolve=>{
+      const check=()=>!busy?resolve(true):setTimeout(check,50)
+      check()
+    })
+  }
+}
+
 async function init(){
- lock(true)
- ort.env.wasm.numThreads=1
- ort.env.wasm.wasmPaths={mjs:URL.createObjectURL(new Blob([bytes('@MJS@')],{type:'text/javascript'})),wasm:URL.createObjectURL(new Blob([bytes('@WASM@')],{type:'application/wasm'}))}
- for(const encoded of ['@V8@','@V10@','@V13@'])sessions.push(await ort.InferenceSession.create(bytes(encoded),{executionProviders:['wasm']}))
- lock(false);await run(cases[0])
+  lock(true)
+  ort.env.wasm.numThreads=1
+  ort.env.wasm.wasmPaths={mjs:URL.createObjectURL(new Blob([bytes('@MJS@')],{type:'text/javascript'})),wasm:URL.createObjectURL(new Blob([bytes('@WASM@')],{type:'application/wasm'}))}
+  for(const encoded of ['@V8@','@V10@','@V13@'])sessions.push(await ort.InferenceSession.create(bytes(encoded),{executionProviders:['wasm']}))
+  lock(false);await run(cases[0])
 }
 init().catch(e=>{console.error(e);$('status').textContent='載入失敗，請使用新版 Chrome 或 Edge'})
 </script></html>
-
